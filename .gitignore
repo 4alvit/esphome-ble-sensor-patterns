@@ -39,3 +39,5 @@ release-assets/
 .release-inputs.json
 fuzz-inkbird
 A*S.md
+
+AGENTS.md
