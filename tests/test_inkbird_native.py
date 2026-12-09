@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -20,6 +21,45 @@ def mapping(node):
 
 
 class InkbirdNativeTests(unittest.TestCase):
+    def test_existing_native_compiler_is_exported_without_installation(self):
+        for installed, expected in ((['clang++'], 'clang++'),
+                                    (['clang++-18'], 'clang++-18'),
+                                    (['clang++', 'clang++-18'], 'clang++')):
+            with self.subTest(installed=installed), tempfile.TemporaryDirectory() as temporary:
+                work = Path(temporary)
+                for name in installed:
+                    command = work / name
+                    command.write_text('#!/bin/sh\nexit 0\n')
+                    command.chmod(0o755)
+                forbidden = work / 'apt-get'
+                forbidden.write_text('#!/bin/sh\necho unexpected-install >&2\nexit 99\n')
+                forbidden.chmod(0o755)
+                output = work / 'output'
+                subprocess.run(['/bin/bash', str(ROOT / 'scripts/setup-native-compiler.sh')],
+                               env={'PATH': str(work), 'GITHUB_OUTPUT': str(output)}, check=True)
+                self.assertEqual(output.read_text(), f'compiler={expected}\n')
+
+    def test_fuzz_compiler_arguments_and_failures_are_preserved(self):
+        for exit_code in (0, 17):
+            with self.subTest(exit_code=exit_code), tempfile.TemporaryDirectory() as temporary:
+                work = Path(temporary)
+                compiler = work / "clang++"
+                compiler.write_text(
+                    '#!/bin/sh\n'
+                    'printf "%s\\n" "$@" >> "$ARGUMENT_LOG"\n'
+                    'if [ "$1" = "--version" ]; then exit 0; fi\n'
+                    f'exit {exit_code}\n'
+                )
+                compiler.chmod(0o755)
+                arguments = ["-std=c++17", "source with spaces.cpp", "-o", "output with spaces"]
+                log = work / "arguments"
+                result = subprocess.run(
+                    ["/bin/bash", str(ROOT / "scripts/setup-native-compiler.sh"), *arguments],
+                    env={"PATH": str(work), "ARGUMENT_LOG": str(log)}, check=False,
+                )
+                self.assertEqual(result.returncode, exit_code)
+                self.assertEqual(log.read_text().splitlines(), ["--version", *arguments])
+
     def test_production_parser_and_actual_lambda_under_sanitizers(self):
         document = mapping(yaml.compose((ROOT / CONFIG).read_text()))
         tracker = mapping(document["esp32_ble_tracker"])
@@ -61,6 +101,10 @@ class InkbirdNativeTests(unittest.TestCase):
         matrix = mapping(mapping(mapping(jobs["compile"])["strategy"])["matrix"])
         self.assertEqual([item.value for item in matrix["pattern"].value], policy["esphome_configs"])
         self.assertEqual(len(policy["esphome_configs"]), 8)
+        self.assertEqual([item.value for item in matrix["esphome"].value], [policy["esphome_version"]])
+        for path in (".github/requirements-esphome.in", ".github/requirements-esphome.txt"):
+            selected = re.findall(r"^esphome==([^\s;\\]+)", (ROOT / path).read_text(), re.MULTILINE)
+            self.assertEqual(selected, [policy["esphome_version"]], path)
         needs = mapping(jobs["summary"])["needs"]
         self.assertIn("native-parser", [item.value for item in needs.value])
 

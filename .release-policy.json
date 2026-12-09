@@ -28,7 +28,7 @@
     "patterns/jbd-bms/single-bms.yaml",
     "patterns/xiaomi-mi-flora/mi-flora.yaml"
   ],
-  "esphome_version": "2026.10.0b1",
+  "esphome_version": "2026.11.0b1",
   "visibility": "public",
   "single_entry_ci": true,
   "version_file": "SOURCE_VERSION",
@@ -53,9 +53,22 @@
         "member": "esphome-ble-sensor-patterns/SOURCE_VERSION",
         "value": "package"
       }
+    ],
+    "required_build_receipts": [
+      "release-inputs-package.json"
     ]
   },
   "fuzzing": {
-    "toolkit_ref": "fb370993d61757a03b34f9cdfeebf184cde877a0"
+    "toolkit_ref": "815827a27674ca813f66757fbdba2ac60e729e26"
+  },
+  "change_scope": {
+    "documentation_paths": ["GOVERNANCE.md", "ROADMAP.md"],
+    "required_paths": [
+      "CHANGELOG.md"
+    ],
+    "always_validate_workflows": [
+      "codeql.yml",
+      "security.yml"
+    ]
   }
 }
