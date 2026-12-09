@@ -7,11 +7,15 @@ on:
 permissions:
   contents: read
 
+# One definition, four providers. The shared ladder runs this
+# repository's own suite on whichever tier can start it, in the order
+# run.cloud -> GitHub-hosted -> Blacksmith -> self-hosted ARC, so a single
+# run fails over instead of failing. The suite command and its preparation
+# are copied from the job this replaces; only the provider order moved.
 jobs:
   compile:
     name: ESPHome Compile
-    # The compiler lock supports Linux only; otherwise use hosted Ubuntu.
-    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && contains(fromJSON(vars.CI_RUNNER_LABELS || '[]'), 'linux') && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@ad82740f3fa022fac8ba3733bc3a0c97f91cf269
     strategy:
       fail-fast: false
       matrix:
@@ -24,46 +28,37 @@ jobs:
           - patterns/jbd-bms/multi-bms.yaml
           - patterns/jbd-bms/single-bms.yaml
           - patterns/xiaomi-mi-flora/mi-flora.yaml
-        esphome: ['2026.10.0b1']
-
-    steps:
-      - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@351661ca32ac09a36dc5ee2d536e3128f2a3c8ed # v2.22.0
-        with:
-          egress-policy: audit
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Set up Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
-        with:
-          python-version: '3.12'
-
-      - name: Install ESPHome
-        run: |
-          python scripts/install-esphome.py
-
-      - name: Compile with the local adapter and isolated dummy credentials
-        env:
-          CONFIG: ${{ matrix.pattern }}
-        run: bash scripts/ci.sh compile "$CONFIG"
-
-    timeout-minutes: 30
+        esphome:
+          - 2026.11.0b1
+    permissions:
+      contents: read
+      actions: write
+    with:
+      gate-name: ESPHome Compile
+      python-version: "3.12"
+      # What the replaced job installed before running the suite.
+      setup-command: |
+        # Install ESPHome
+        python scripts/install-esphome.py
+      suite-command: |
+        CONFIG=${{ matrix.pattern }}
+        export CONFIG
+        bash scripts/ci.sh compile "$CONFIG"
+      suite-timeout-minutes: 30
   lint:
     name: Lint
     runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@351661ca32ac09a36dc5ee2d536e3128f2a3c8ed # v2.22.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
 
@@ -86,12 +81,12 @@ jobs:
     runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@351661ca32ac09a36dc5ee2d536e3128f2a3c8ed # v2.22.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check required files
         run: |
@@ -117,23 +112,26 @@ jobs:
     timeout-minutes: 30
   native-parser:
     name: Native parser and source contracts
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((vars.CI_RUNNER_MODE == 'self-hosted' || vars.CI_RUNNER_MODE == 'k3s') && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) && (vars.CI_RUNNER_LABELS || '[]') || '["ubuntu-latest"]') }}
     timeout-minutes: 10
     steps:
-      - uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - run: |
           python3 -m pip install --require-hashes --only-binary=:all: -r .github/requirements-workflow-contracts.txt
+      - name: Prepare native sanitizer compiler
+        id: native-compiler
+        run: bash scripts/setup-native-compiler.sh
       - name: Test exact production parser and YAML lambda with ASan and UBSan
         env:
-          CXX: clang++-18
+          CXX: ${{ steps.native-compiler.outputs.compiler }}
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
   summary:
     name: Summary
@@ -143,7 +141,7 @@ jobs:
     if: always()
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@351661ca32ac09a36dc5ee2d536e3128f2a3c8ed # v2.22.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
 
