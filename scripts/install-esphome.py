@@ -21,7 +21,9 @@ def interpreter_problem():
     """Return why pip cannot install here, or None when it can."""
     if importlib.util.find_spec("pip") is None:
         return "This interpreter has no pip module. " + VENV_GUIDANCE
-    if (STDLIB / "EXTERNALLY-MANAGED").exists():
+    # A virtual environment shares the base interpreter's stdlib path, so the
+    # marker is only authoritative outside one; pip exempts venvs the same way.
+    if sys.prefix == sys.base_prefix and (STDLIB / "EXTERNALLY-MANAGED").exists():
         return "This interpreter is managed by the operating system and refuses pip installs. " + VENV_GUIDANCE
     return None
 

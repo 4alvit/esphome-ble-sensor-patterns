@@ -61,12 +61,31 @@ class CompilerInstallTests(unittest.TestCase):
             patch.object(INSTALLER.platform, "python_implementation", return_value="CPython"),
             patch.object(INSTALLER.importlib.util, "find_spec", return_value=object()),
             patch.object(INSTALLER, "STDLIB", Path(self.marker_directory)),
+            patch.object(INSTALLER.sys, "prefix", "/usr"),
+            patch.object(INSTALLER.sys, "base_prefix", "/usr"),
             patch.object(INSTALLER.subprocess, "run") as run,
         ):
             with self.assertRaises(SystemExit) as raised:
                 INSTALLER.main()
             self.assertIn("managed by the operating system", str(raised.exception))
             run.assert_not_called()
+
+    def test_virtual_environment_installs_despite_the_base_marker(self):
+        marker = Path(self.marker_directory) / "EXTERNALLY-MANAGED"
+        marker.write_text("")
+        with (
+            patch.object(INSTALLER.sys, "platform", "linux"),
+            patch.object(INSTALLER.sys, "version_info", (3, 12)),
+            patch.object(INSTALLER.platform, "python_implementation", return_value="CPython"),
+            patch.object(INSTALLER.importlib.util, "find_spec", return_value=object()),
+            patch.object(INSTALLER, "STDLIB", Path(self.marker_directory)),
+            patch.object(INSTALLER.sys, "prefix", "/srv/project/.venv"),
+            patch.object(INSTALLER.sys, "base_prefix", "/usr"),
+            patch.object(INSTALLER.subprocess, "run") as run,
+        ):
+            INSTALLER.main()
+            self.assertEqual(run.call_count, 3)
+            self.assertIn("--require-hashes", run.call_args_list[0].args[0])
 
     def test_failed_hash_install_stops_before_runtime_install(self):
         with (
@@ -75,6 +94,8 @@ class CompilerInstallTests(unittest.TestCase):
             patch.object(INSTALLER.platform, "python_implementation", return_value="CPython"),
             patch.object(INSTALLER.importlib.util, "find_spec", return_value=object()),
             patch.object(INSTALLER, "STDLIB", Path(self.marker_directory)),
+            patch.object(INSTALLER.sys, "prefix", "/usr"),
+            patch.object(INSTALLER.sys, "base_prefix", "/usr"),
             patch.object(INSTALLER.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "pip")) as run,
         ):
             with self.assertRaises(subprocess.CalledProcessError):
