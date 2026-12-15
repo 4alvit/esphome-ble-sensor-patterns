@@ -35,11 +35,11 @@
   "version_file": "SOURCE_VERSION",
   "release_notes": "CHANGELOG.md",
   "artifact_pattern": "release-assets*",
-  "toolkit_revision": "2b680c5f7d42780049ee38af90c0e955b6fe0f45",
+  "toolkit_revision": "2702ecb5af59e4e41565d59e42df1ad69e28254a",
   "versioning": {
     "schema": 1,
     "promotion": "promote-bytes",
-    "toolkit_revision": "2cdf603f9933740252f038af4218c2a2547aa6a3",
+    "toolkit_revision": "2702ecb5af59e4e41565d59e42df1ad69e28254a",
     "files": [
       {
         "path": "SOURCE_VERSION",
@@ -60,7 +60,7 @@
     ]
   },
   "fuzzing": {
-    "toolkit_ref": "2cdf603f9933740252f038af4218c2a2547aa6a3"
+    "toolkit_ref": "2702ecb5af59e4e41565d59e42df1ad69e28254a"
   },
   "change_scope": {
     "documentation_paths": [
@@ -77,5 +77,8 @@
   },
   "release_concurrency": {
     "queue": "single"
+  },
+  "version_state": {
+    "file": "SOURCE_VERSION"
   }
 }
