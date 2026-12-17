@@ -35,11 +35,11 @@
   "version_file": "SOURCE_VERSION",
   "release_notes": "CHANGELOG.md",
   "artifact_pattern": "release-assets*",
-  "toolkit_revision": "ac435cf0038e3f886abe660ec34c8d769ce0d505",
+  "toolkit_revision": "8b4c4f833d000c53f00ab426e598672c2fab339a",
   "versioning": {
     "schema": 1,
     "promotion": "promote-bytes",
-    "toolkit_revision": "ac435cf0038e3f886abe660ec34c8d769ce0d505",
+    "toolkit_revision": "8b4c4f833d000c53f00ab426e598672c2fab339a",
     "files": [
       {
         "path": "SOURCE_VERSION",
