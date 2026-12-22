@@ -15,7 +15,7 @@ permissions:
 jobs:
   compile:
     name: ESPHome Compile
-    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@f10f62feadea0fa8670766793ffb25f74f89eb7b
+    uses: victron-venus/venus-os-ci-toolkit/.github/workflows/runner-ladder.yml@9b25982f1a5ce8f9e99efa08d28ac5f276a47036
     strategy:
       fail-fast: false
       matrix:
