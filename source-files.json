@@ -31,6 +31,7 @@
   ".github/release-tests/test_release_push_scope.py",
   ".github/release-tests/test_release_state.py",
   ".github/release-tests/test_release_validation.py",
+  ".github/release-tests/test_required_gate_cancellation.py",
   ".github/release-tests/test_runner_preflight.py",
   ".github/release-tests/test_version_fixture.py",
   ".github/release-tests/test_version_plan.py",
